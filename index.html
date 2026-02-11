@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practice Irregular Verbs with ACE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .input-correct { border-color: #10B981 !important; background-color: #ECFDF5 !important; }
+        .input-error { border-color: #EF4444 !important; background-color: #FEF2F2 !important; }
+        .shake { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        .level-card.active { border-color: #ef4444; background-color: #fef2f2; color: #b91c1c; }
+        .level-completed { border-color: #10B981 !important; background-color: #ECFDF5 !important; color: #065F46 !important; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="bg-red-600 w-2 h-8 rounded-full"></div>
+                <h1 class="font-bold text-xl tracking-tight text-red-600">
+                    Practice Irregular Verbs with <span class="text-red-700">ACE</span>
+                </h1>
+            </div>
+            
+            <div class="flex space-x-1 bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchTab('practice')" id="tab-practice" class="px-4 py-2 rounded-lg text-sm font-medium transition-all bg-white text-red-600 shadow-sm">
+                    Luyện tập
+                </button>
+                <button onclick="switchTab('study')" id="tab-study" class="px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+                    Tra cứu
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        
+        <!-- PRACTICE SECTION -->
+        <section id="section-practice" class="space-y-6">
+            <div class="flex flex-col space-y-2">
+                <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Chọn phần bài học (10 từ/phần)</label>
+                <div id="level-selector" class="flex overflow-x-auto pb-2 space-x-3 no-scrollbar"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Sidebar -->
+                <div class="md:col-span-1 space-y-4">
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <h3 class="text-slate-500 text-xs font-bold uppercase tracking-wider mb-4" id="stats-title">Tiến độ</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-slate-600">Hoàn thành</span>
+                                    <span id="accuracy-text" class="font-semibold">0/10</span>
+                                </div>
+                                <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                                    <div id="accuracy-bar" class="bg-red-500 h-full transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                            </div>
+                            <!-- Nút đánh dấu đã xong (chỉ hiện khi hoàn thành) -->
+                            <div id="completion-area" class="pt-4 border-t border-slate-50 opacity-50 pointer-events-none transition-all">
+                                <button class="w-full py-3 px-4 bg-emerald-100 text-emerald-700 font-bold rounded-xl flex items-center justify-center space-x-2">
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>Đã hoàn thành phần này</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quiz Card -->
+                <div class="md:col-span-2 space-y-4">
+                    <div id="quiz-container" class="bg-white p-8 md:p-10 rounded-3xl shadow-xl border border-slate-200 relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-8">
+                            <div>
+                                <span class="text-red-600 font-bold text-sm tracking-widest uppercase" id="current-part-label">PHẦN 1</span>
+                                <div class="flex items-center space-x-4 mt-2">
+                                    <h2 id="current-base" class="text-6xl md:text-7xl font-black text-slate-900 tracking-tight">...</h2>
+                                    <button onclick="speakCurrent()" class="text-slate-300 hover:text-red-600 transition-colors text-2xl">
+                                        <i class="fas fa-volume-up"></i>
+                                    </button>
+                                </div>
+                                <!-- Đã bỏ hiển thị nghĩa tiếng Việt ở đây -->
+                            </div>
+                            <button onclick="resetCurrentPart()" class="p-3 rounded-full hover:bg-slate-100 text-slate-400 transition-colors" title="Làm lại phần này">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-6">
+                            <div class="group">
+                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Past Simple (V2)</label>
+                                <input type="text" id="input-v2" autocomplete="off" spellcheck="false"
+                                    class="w-full px-6 py-4 text-2xl font-semibold rounded-2xl border-2 border-slate-100 focus:border-red-500 focus:ring-4 focus:ring-red-50/50 outline-none transition-all"
+                                    placeholder="V2...">
+                            </div>
+                            <div class="group">
+                                <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Past Participle (V3)</label>
+                                <input type="text" id="input-v3" autocomplete="off" spellcheck="false"
+                                    class="w-full px-6 py-4 text-2xl font-semibold rounded-2xl border-2 border-slate-100 focus:border-red-500 focus:ring-4 focus:ring-red-50/50 outline-none transition-all"
+                                    placeholder="V3...">
+                            </div>
+                        </div>
+
+                        <div class="mt-10 flex space-x-4">
+                            <button id="check-btn" onclick="checkAnswer()" class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-5 rounded-2xl shadow-lg shadow-red-100 transition-all active:scale-[0.98]">
+                                Kiểm tra đáp án
+                            </button>
+                            <button onclick="showHint()" class="px-8 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-5 rounded-2xl transition-all">
+                                <i class="far fa-lightbulb"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="feedback-msg" class="text-center h-6 font-bold text-sm tracking-wide"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STUDY SECTION -->
+        <section id="section-study" class="hidden space-y-6">
+             <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">Tra cứu động từ</h2>
+                        <p class="text-slate-500 text-sm">Danh sách động từ bất quy tắc</p>
+                    </div>
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="search-verbs" oninput="filterVerbs()" placeholder="Tìm từ..." 
+                            class="pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-red-500 w-full md:w-64 bg-slate-50">
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-100">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-400 text-[10px] font-bold uppercase tracking-widest">
+                                <th class="px-6 py-4">V1 & Nghĩa</th>
+                                <th class="px-6 py-4 text-center">V2 (Past)</th>
+                                <th class="px-6 py-4 text-center">V3 (Participle)</th>
+                                <th class="px-6 py-4 w-20 text-center">Nghe</th>
+                            </tr>
+                        </thead>
+                        <tbody id="verbs-table-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const verbsRaw = [
+            { v1: "begin", v2: "began", v3: "begun", vn: "bắt đầu" },
+            { v1: "break", v2: "broke", v3: "broken", vn: "làm vỡ, gãy" },
+            { v1: "bring", v2: "brought", v3: "brought", vn: "mang lại" },
+            { v1: "build", v2: "built", v3: "built", vn: "xây dựng" },
+            { v1: "buy", v2: "bought", v3: "bought", vn: "mua" },
+            { v1: "catch", v2: "caught", v3: "caught", vn: "bắt lấy" },
+            { v1: "choose", v2: "chose", v3: "chosen", vn: "chọn" },
+            { v1: "come", v2: "came", v3: "come", vn: "đến" },
+            { v1: "cut", v2: "cut", v3: "cut", vn: "cắt" },
+            { v1: "do", v2: "did", v3: "done", vn: "làm" },
+            { v1: "draw", v2: "drew", v3: "drawn", vn: "vẽ, kéo" },
+            { v1: "drink", v2: "drank", v3: "drunk", vn: "uống" },
+            { v1: "drive", v2: "drove", v3: "driven", vn: "lái xe" },
+            { v1: "eat", v2: "ate", v3: "eaten", vn: "ăn" },
+            { v1: "fall", v2: "fell", v3: "fallen", vn: "ngã, rơi" },
+            { v1: "feed", v2: "fed", v3: "fed", vn: "cho ăn" },
+            { v1: "feel", v2: "felt", v3: "felt", vn: "cảm thấy" },
+            { v1: "find", v2: "found", v3: "found", vn: "tìm thấy" },
+            { v1: "fly", v2: "flew", v3: "flown", vn: "bay" },
+            { v1: "forget", v2: "forgot", v3: "forgotten", vn: "quên" },
+            { v1: "get", v2: "got", v3: "got", vn: "có được" },
+            { v1: "give", v2: "gave", v3: "given", vn: "cho, tặng" },
+            { v1: "go", v2: "went", v3: "gone", vn: "đi" },
+            { v1: "grow", v2: "grew", v3: "grown", vn: "mọc, trồng" },
+            { v1: "have", v2: "had", v3: "had", vn: "có" },
+            { v1: "hear", v2: "heard", v3: "heard", vn: "nghe" },
+            { v1: "hide", v2: "hid", v3: "hidden", vn: "giấu, trốn" },
+            { v1: "hit", v2: "hit", v3: "hit", vn: "đánh, đụng" },
+            { v1: "hold", v2: "held", v3: "held", vn: "cầm, giữ" },
+            { v1: "hurt", v2: "hurt", v3: "hurt", vn: "làm đau" },
+            { v1: "keep", v2: "kept", v3: "kept", vn: "giữ" },
+            { v1: "know", v2: "knew", v3: "known", vn: "biết" },
+            { v1: "learn", v2: "learnt", v3: "learnt", vn: "học" },
+            { v1: "leave", v2: "left", v3: "left", vn: "rời đi, bỏ lại" },
+            { v1: "let", v2: "let", v3: "let", vn: "cho phép, để cho" },
+            { v1: "lie", v2: "lay", v3: "lain", vn: "nằm" },
+            { v1: "lose", v2: "lost", v3: "lost", vn: "mất, thua" },
+            { v1: "make", v2: "made", v3: "made", vn: "chế tạo, làm" },
+            { v1: "mean", v2: "meant", v3: "meant", vn: "có nghĩa là" },
+            { v1: "meet", v2: "met", v3: "met", vn: "gặp" },
+            { v1: "put", v2: "put", v3: "put", vn: "đặt, để" },
+            { v1: "read", v2: "read", v3: "read", vn: "đọc" },
+            { v1: "ride", v2: "rode", v3: "ridden", vn: "cưỡi, đi xe" },
+            { v1: "run", v2: "ran", v3: "run", vn: "chạy" },
+            { v1: "say", v2: "said", v3: "said", vn: "nói" },
+            { v1: "see", v2: "saw", v3: "seen", vn: "nhìn thấy" },
+            { v1: "sell", v2: "sold", v3: "sold", vn: "bán" },
+            { v1: "send", v2: "sent", v3: "sent", vn: "gửi" },
+            { v1: "sing", v2: "sang", v3: "sung", vn: "hát" },
+            { v1: "sit", v2: "sat", v3: "sat", vn: "ngồi" },
+            { v1: "sleep", v2: "slept", v3: "slept", vn: "ngủ" },
+            { v1: "smell", v2: "smelt", v3: "smelt", vn: "ngửi thấy" },
+            { v1: "speak", v2: "spoke", v3: "spoken", vn: "nói" },
+            { v1: "spell", v2: "spelt", v3: "spelt", vn: "đánh vần" },
+            { v1: "spend", v2: "spent", v3: "spent", vn: "tiêu sài, dành thời gian" },
+            { v1: "stand", v2: "stood", v3: "stood", vn: "đứng" },
+            { v1: "steal", v2: "stole", v3: "stolen", vn: "ăn trộm" },
+            { v1: "swim", v2: "swam", v3: "swum", vn: "bơi" },
+            { v1: "swing", v2: "swung", v3: "swung", vn: "đu đưa, nhún" },
+            { v1: "take", v2: "took", v3: "taken", vn: "cầm, lấy" },
+            { v1: "teach", v2: "taught", v3: "taught", vn: "dạy" },
+            { v1: "tell", v2: "told", v3: "told", vn: "kể, bảo" },
+            { v1: "think", v2: "thought", v3: "thought", vn: "suy nghĩ" },
+            { v1: "throw", v2: "threw", v3: "thrown", vn: "ném" },
+            { v1: "understand", v2: "understood", v3: "understood", vn: "hiểu" },
+            { v1: "wake", v2: "woke", v3: "woken", vn: "đánh thức" },
+            { v1: "wear", v2: "wore", v3: "worn", vn: "mặc, mang" },
+            { v1: "win", v2: "won", v3: "won", vn: "thắng" },
+            { v1: "write", v2: "wrote", v3: "written", vn: "viết" }
+        ];
+
+        // Chia 10 từ mỗi phần
+        const parts = [];
+        for (let i = 0; i < verbsRaw.length; i += 10) {
+            parts.push(verbsRaw.slice(i, i + 10));
+        }
+
+        let currentPartIndex = 0;
+        let currentPartQueue = [];
+        let currentVerb = null;
+        let currentPartProgress = 0;
+        let completedParts = JSON.parse(localStorage.getItem('ace_completed_parts_v5') || '[]');
+        const synthesis = window.speechSynthesis;
+
+        window.onload = () => {
+            renderLevelSelector();
+            renderStudyList();
+            setPart(0);
+            document.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkAnswer(); });
+        };
+
+        function renderLevelSelector() {
+            const container = document.getElementById('level-selector');
+            container.innerHTML = parts.map((_, i) => `
+                <button onclick="setPart(${i})" id="btn-part-${i}" class="level-card flex-shrink-0 px-6 py-3 rounded-xl border-2 border-slate-200 bg-white font-bold text-slate-500 transition-all hover:border-red-300 flex items-center space-x-2 ${completedParts.includes(i) ? 'level-completed' : ''}">
+                    <span>Phần ${i + 1}</span>
+                    ${completedParts.includes(i) ? '<i class="fas fa-check-circle text-emerald-500"></i>' : ''}
+                </button>
+            `).join('');
+        }
+
+        // Hàm xáo trộn mảng chuẩn (Fisher-Yates)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function setPart(index) {
+            if (index >= parts.length) return;
+            currentPartIndex = index;
+            currentPartProgress = 0;
+            
+            // Xáo trộn danh sách từ vựng của phần này
+            currentPartQueue = shuffleArray([...parts[index]]);
+            
+            // Cập nhật giao diện nút
+            document.querySelectorAll('.level-card').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-part-${index}`)?.classList.add('active');
+            
+            // Cập nhật tiêu đề
+            document.getElementById('current-part-label').textContent = `PHẦN ${index + 1}`;
+            document.getElementById('stats-title').textContent = `Tiến độ Phần ${index + 1}`;
+            
+            // Ẩn nút hoàn thành
+            const completionArea = document.getElementById('completion-area');
+            completionArea.classList.add('opacity-50', 'pointer-events-none');
+            
+            updateStats();
+            nextVerb();
+        }
+
+        function resetCurrentPart() {
+            setPart(currentPartIndex);
+        }
+
+        function nextVerb() {
+            // Nếu hàng đợi hết từ => Hoàn thành phần
+            if (currentPartQueue.length === 0) {
+                handlePartCompletion();
+                return;
+            }
+
+            // Lấy từ đầu tiên trong hàng đợi (đảm bảo không lặp lại)
+            currentVerb = currentPartQueue.shift();
+            
+            document.getElementById('current-base').textContent = currentVerb.v1;
+            // Đã bỏ dòng gán nghĩa tiếng Việt (current-vn)
+            
+            // Reset ô nhập liệu
+            document.getElementById('input-v2').value = '';
+            document.getElementById('input-v3').value = '';
+            document.getElementById('input-v2').classList.remove('input-correct', 'input-error');
+            document.getElementById('input-v3').classList.remove('input-correct', 'input-error');
+            document.getElementById('feedback-msg').textContent = '';
+            document.getElementById('input-v2').focus();
+        }
+
+        function checkAnswer() {
+            if (!currentVerb) return;
+            
+            const v2In = document.getElementById('input-v2');
+            const v3In = document.getElementById('input-v3');
+            const btnCheck = document.getElementById('check-btn');
+            
+            const v2Val = v2In.value.trim().toLowerCase();
+            const v3Val = v3In.value.trim().toLowerCase();
+            
+            // Xử lý các đáp án có '/'
+            const v2Correct = currentVerb.v2.toLowerCase().split('/').some(opt => opt.trim() === v2Val);
+            const v3Correct = currentVerb.v3.toLowerCase().split('/').some(opt => opt.trim() === v3Val);
+
+            if (v2Correct && v3Correct) {
+                // ĐÚNG
+                currentPartProgress++;
+                updateStats();
+                
+                v2In.classList.add('input-correct');
+                v3In.classList.add('input-correct');
+                document.getElementById('feedback-msg').innerHTML = '<span class="text-emerald-600 font-bold"><i class="fas fa-check"></i> Chính xác!</span>';
+                
+                // Vô hiệu hóa nút tạm thời để tránh bấm nhiều lần
+                btnCheck.disabled = true;
+                
+                setTimeout(() => {
+                    btnCheck.disabled = false;
+                    nextVerb();
+                }, 1000);
+            } else {
+                // SAI
+                document.getElementById('quiz-container').classList.add('shake');
+                setTimeout(() => document.getElementById('quiz-container').classList.remove('shake'), 500);
+                
+                if (!v2Correct) v2In.classList.add('input-error');
+                if (!v3Correct) v3In.classList.add('input-error');
+                document.getElementById('feedback-msg').innerHTML = '<span class="text-red-500 font-bold">Sai rồi, thử lại nhé!</span>';
+            }
+        }
+
+        function handlePartCompletion() {
+            // Tự động lưu trạng thái hoàn thành
+            if (!completedParts.includes(currentPartIndex)) {
+                completedParts.push(currentPartIndex);
+                localStorage.setItem('ace_completed_parts_v5', JSON.stringify(completedParts));
+            }
+            
+            // Hiển thị nút hoàn thành sáng lên
+            const completionArea = document.getElementById('completion-area');
+            completionArea.classList.remove('opacity-50', 'pointer-events-none');
+            
+            renderLevelSelector();
+
+            // Thông báo chuyển bài
+            const nextPart = currentPartIndex + 1;
+            if (nextPart < parts.length) {
+                document.getElementById('feedback-msg').innerHTML = `<span class="text-blue-600 font-bold">Tuyệt vời! Đang chuyển sang Phần ${nextPart + 1}...</span>`;
+                
+                setTimeout(() => {
+                    setPart(nextPart);
+                }, 2000);
+            } else {
+                document.getElementById('feedback-msg').innerHTML = '<span class="text-emerald-600 font-bold">Chúc mừng! Bạn đã hoàn thành tất cả các bài!</span>';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('accuracy-text').textContent = currentPartProgress + '/10';
+            document.getElementById('accuracy-bar').style.width = (currentPartProgress * 10) + '%';
+        }
+
+        function switchTab(tab) {
+            document.getElementById('section-practice').classList.toggle('hidden', tab !== 'practice');
+            document.getElementById('section-study').classList.toggle('hidden', tab !== 'study');
+            document.getElementById('tab-practice').className = tab === 'practice' ? "px-4 py-2 rounded-lg text-sm font-medium transition-all bg-white text-red-600 shadow-sm" : "px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900";
+            document.getElementById('tab-study').className = tab === 'study' ? "px-4 py-2 rounded-lg text-sm font-medium transition-all bg-white text-red-600 shadow-sm" : "px-4 py-2 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900";
+        }
+
+        function showHint() {
+            if (!currentVerb) return;
+            document.getElementById('input-v2').value = currentVerb.v2;
+            document.getElementById('input-v3').value = currentVerb.v3;
+        }
+
+        function speak(text) {
+            if (synthesis.speaking) synthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US'; u.rate = 0.9; synthesis.speak(u);
+        }
+
+        function speakCurrent() { if (currentVerb) speak(currentVerb.v1); }
+
+        function renderStudyList() {
+            document.getElementById('verbs-table-body').innerHTML = verbsRaw.map(v => `
+                <tr class="hover:bg-slate-50 transition-colors group">
+                    <td class="px-6 py-5">
+                        <div class="font-bold text-slate-800 text-lg">${v.v1}</div>
+                        <div class="text-red-500 text-xs font-semibold uppercase tracking-wide">${v.vn}</div>
+                    </td>
+                    <td class="px-6 py-5 text-slate-600 text-center font-medium">${v.v2}</td>
+                    <td class="px-6 py-5 text-slate-600 text-center font-medium">${v.v3}</td>
+                    <td class="px-6 py-5 text-center">
+                        <button onclick="speak('${v.v1}, ${v.v2}, ${v.v3}')" class="text-slate-300 group-hover:text-red-600 p-2.5 hover:bg-red-50 rounded-xl">
+                            <i class="fas fa-volume-up"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterVerbs() {
+            const q = document.getElementById('search-verbs').value.toLowerCase();
+            document.querySelectorAll('#verbs-table-body tr').forEach(r => r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none');
+        }
+    </script>
+</body>
+</html>
